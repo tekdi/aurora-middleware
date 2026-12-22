@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { MiddlewareLogger } from 'src/common/loggers/logger.service';
 import { Response } from 'express';
+import { stringifyMasked } from 'src/common/loggers/mask-sensitive';
 
 function maskAuthHeader(headerValue: any): string {
   if (!headerValue || typeof headerValue !== 'string') return String(headerValue);
@@ -18,7 +19,8 @@ function buildCurl(method: string, url: string, headers: any, body?: any): strin
       return `-H '${key}: ${displayValue}'`;
     })
     .join(' ');
-  const dataFlag = body ? `-d '${JSON.stringify(body)}'` : '';
+  // passwords, OTPs and tokens in the body are masked before logging
+  const dataFlag = body ? `-d '${stringifyMasked(body)}'` : '';
   return `curl -X ${method?.toUpperCase()} '${url}' ${headerFlags} ${dataFlag}`.trim();
 }
 
@@ -47,12 +49,8 @@ export class GatewayService {
     if (oheaders['x-signature']) {
       newheaders['x-signature'] = oheaders['x-signature'];
     }
-    if (oheaders['x-erp-secret']) {
-      newheaders['x-erp-secret'] = oheaders['x-erp-secret'];
-    }
-    // Downstream services (e.g. pratham-microservice's ERP webhook) do their own
-    // IP-based access control off x-forwarded-for. Plain axios calls don't forward
-    // this automatically, so build/extend the chain explicitly before proxying.
+    // Downstream services may need the original client IP. Plain axios calls don't
+    // forward it automatically, so build/extend the chain explicitly before proxying.
     const forwardedFor = [oheaders['x-forwarded-for'], clientIp]
       .filter(Boolean)
       .join(', ');

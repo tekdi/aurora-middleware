@@ -1,0 +1,729 @@
+{
+  "info": {
+    "_postman_id": "cb80d660-a5b2-49a7-b4db-48553c9d4e5e",
+    "name": "Aurora Middleware (API gateway)",
+    "description": "Sample requests through the Aurora API gateway. The gateway checks public vs protected routes, the `tenantid` header, the token and the allow-list, then forwards to the right service by path prefix (see README).\n\nSet `gatewayUrl`, `username`, `password` and `tenantId`, run **1. Login**, then the other folders. Requests in folder 3 also need IDs from your own setup.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Login",
+      "description": "Get a Keycloak access token through the gateway. The token is saved to `accessToken` and used by the protected requests.",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/auth/login",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public route. Sends username and password to the user service and returns `access_token` and `refresh_token`. The password is masked in the gateway log.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "if (json.result && json.result.access_token) { pm.collectionVariables.set('accessToken', json.result.access_token); }",
+                  "if (json.result && json.result.refresh_token) { pm.collectionVariables.set('refreshToken', json.result.refresh_token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user (token check)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/auth",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "auth"
+              ]
+            },
+            "description": "Returns the logged-in user's details. Confirms the token from **Login** works through the gateway.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Public routes (no token)",
+      "description": "Routes in `publicAPI`: no token and no `tenantid` header needed.",
+      "item": [
+        {
+          "name": "Tenant read",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/tenant/read",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "tenant",
+                "read"
+              ]
+            },
+            "description": "Lists tenants. Used by the login page before the user has a token.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Form read",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/form/read?context=USERS&contextType=LEARNER",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "form",
+                "read"
+              ],
+              "query": [
+                {
+                  "key": "context",
+                  "value": "USERS"
+                },
+                {
+                  "key": "contextType",
+                  "value": "LEARNER"
+                }
+              ]
+            },
+            "description": "Reads a form definition. Set `context` and `contextType` to a form that exists in your setup.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Composite search (Sunbird)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/action/composite/v3/search",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "action",
+                "composite",
+                "v3",
+                "search"
+              ]
+            },
+            "description": "Searches the Sunbird catalogue. The gateway forwards it to `SEARCH_SERVICE` as `/v3/search`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request\": {\n    \"filters\": {\n      \"status\": [\n        \"Live\"\n      ]\n    },\n    \"limit\": 5\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Content read (Sunbird)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/content/v1/read/{{contentId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "api",
+                "content",
+                "v1",
+                "read",
+                "{{contentId}}"
+              ]
+            },
+            "description": "Reads one content item from `CONTENT_SERVICE`. Set `contentId` to an existing do_ id.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Protected routes (token + tenant)",
+      "description": "Need `Authorization: Bearer {{accessToken}}` and the `tenantid` header. Run **Login** first.",
+      "item": [
+        {
+          "name": "Cohort search (user service)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "academicyearid",
+                "value": "{{academicYearId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/cohort/search",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "cohort",
+                "search"
+              ]
+            },
+            "description": "Needs the `academicyearid` header as well.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 10,\n  \"offset\": 0,\n  \"filters\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Attendance list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/v1/attendance/list",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "attendance",
+                "list"
+              ]
+            },
+            "description": "Forwarded to `ATTENDANCE_SERVICE`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 10,\n  \"page\": 1,\n  \"filters\": {\n    \"contextId\": \"{{cohortId}}\",\n    \"fromDate\": \"2026-01-01\",\n    \"toDate\": \"2026-12-31\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Event list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/event-service/event/v1/list",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "event-service",
+                "event",
+                "v1",
+                "list"
+              ]
+            },
+            "description": "Forwarded to `EVENT_SERVICE`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 10,\n  \"offset\": 0,\n  \"filters\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Content tracking search",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/v1/tracking/content/search",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tracking",
+                "content",
+                "search"
+              ]
+            },
+            "description": "Forwarded to `TRACKING_SERVICE`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 10,\n  \"offset\": 0,\n  \"filters\": {\n    \"userId\": [\n      \"{{userId}}\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Notification templates list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/notification-templates/list",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "notification-templates",
+                "list"
+              ]
+            },
+            "description": "Forwarded to `NOTIFICATION_SERVICE`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filters\": {\n    \"context\": \"USER\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Gateway checks",
+      "description": "Show how the gateway rejects requests. Each expects an error status.",
+      "item": [
+        {
+          "name": "No token on a protected route -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/tenant/create",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "tenant",
+                "create"
+              ]
+            },
+            "description": "Tenant create needs a login. Without a token the gateway returns 401 before anything reaches the user service.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing tenant header -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/cohort/search",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "cohort",
+                "search"
+              ]
+            },
+            "description": "Protected routes need the `tenantid` header. Returns 400 `Tenant id not found`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Route not on the allow-list -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/user/v1/not-a-route",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "user",
+                "v1",
+                "not-a-route"
+              ]
+            },
+            "description": "Paths (or methods) missing from `apiList` return 403 `API_WHITELIST: URL not whitelisted`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:4000",
+      "type": "string",
+      "description": "Gateway base URL, no trailing slash"
+    },
+    {
+      "key": "username",
+      "value": "",
+      "type": "string",
+      "description": "Login username"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string",
+      "description": "Login password"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string",
+      "description": "Filled by Login"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string",
+      "description": "Filled by Login"
+    },
+    {
+      "key": "tenantId",
+      "value": "",
+      "type": "string",
+      "description": "Tenant UUID sent in the tenantid header"
+    },
+    {
+      "key": "academicYearId",
+      "value": "",
+      "type": "string",
+      "description": "Academic year UUID for cohort routes"
+    },
+    {
+      "key": "cohortId",
+      "value": "",
+      "type": "string",
+      "description": "A cohort UUID"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string",
+      "description": "A user UUID"
+    },
+    {
+      "key": "contentId",
+      "value": "",
+      "type": "string",
+      "description": "A Sunbird content id (do_...)"
+    }
+  ]
+}

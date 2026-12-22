@@ -71,7 +71,7 @@ export class MiddlewareServices {
         // check API is whitelisted
         if (!apiList[reqUrl][req.method.toLowerCase()]) {
           throw new HttpException(
-            'SHIKSHA_API_WHITELIST: URL not whitelisted',
+            'API_WHITELIST: URL not whitelisted',
             HttpStatus.FORBIDDEN,
           );
         }
@@ -79,17 +79,19 @@ export class MiddlewareServices {
           reqUrl + ': ' + apiList[reqUrl][req.method.toLowerCase()],
         );
         const response = await this.forwardRequest(req, res);
+        // handleRequest already sends the reply; only send here if nothing was sent yet
+        if (res.headersSent) return;
         return res.json(response);
       } else {
         //If API is not whitelisted
         this.middlewareLogger.log(
-          `msg: 'SHIKSHA_API_WHITELIST: URL not whitelisted',
+          `msg: 'API_WHITELIST: URL not whitelisted',
           reqPath: ${req.path},
           reqOriginalUrl: ${req.originalUrl},
           method: ${req.method}`,
         );
         throw new HttpException(
-          'SHIKSHA_API_WHITELIST: URL not whitelisted',
+          'API_WHITELIST: URL not whitelisted',
           HttpStatus.FORBIDDEN,
         );
       }

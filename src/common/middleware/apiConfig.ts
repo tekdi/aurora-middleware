@@ -167,10 +167,6 @@ export const apiList = {
   '/user/v1/auth/login': createRouteObject({
     post: {},
   }),
-  //public api
-  '/prathamservice/v1/import-user': createRouteObject({
-    post: {},
-  }),
   //public api for run cron job for send event notification
   '/prathamservice/v1/cronjob': createRouteObject({
     get: {},
@@ -179,38 +175,6 @@ export const apiList = {
     get: {},
   }),
   '/prathamservice/v1/cronjob/markCourseCompleted': createRouteObject({
-    get: {},
-  }),
-  '/prathamservice/v1/placement-property/create': createRouteObject({
-    post: {
-    },
-  }),
-  '/prathamservice/v1/placement-property/update': createRouteObject({
-    patch: {
-    },
-  }),
-  '/prathamservice/v1/placement-property/status': createRouteObject({
-    patch: {
-    },
-  }),
-  '/prathamservice/v1/placement-property/search': createRouteObject({
-    post: {
-    },
-  }),
-  //donor master
-  '/prathamservice/v1/donor/create': createRouteObject({
-    post: {},
-  }),
-  '/prathamservice/v1/donor/update': createRouteObject({
-    patch: {},
-  }),
-  '/prathamservice/v1/donor/status': createRouteObject({
-    patch: {},
-  }),
-  '/prathamservice/v1/donor/search': createRouteObject({
-    post: {},
-  }),
-  '/prathamservice/v1/donor/:donorId': createRouteObject({
     get: {},
   }),
   //user-service
@@ -1663,22 +1627,13 @@ export const apiList = {
       DATA_TENANT_CONTEXT: [],
     },
   }),
-  // Pratham Speicfic Mico-service
+  // course planner upload (prathamservice)
   '/prathamservice/v1/course-planner/upload': createRouteObject({
     post: {
       ROLE_CHECK: rolesGroup.admin_scta_ccta,
     },
   }),
   '/role-permission/create': createRouteObject({
-    post: {},
-  }),
-  '/prathamservice/v1/webhook/update': createRouteObject({
-    post: {},
-  }),
-  '/prathamservice/v1/webhook/erp-status': createRouteObject({
-    post: {},
-  }),
-  '/prathamservice/v1/save-user-salesforce': createRouteObject({
     post: {},
   }),
   '/user/v1/presigned-url': createRouteObject({
@@ -1693,10 +1648,7 @@ export const publicAPI = [
   '/user/v1/create',
   '/user/v1/fields/options/read',
   '/user/v1/tenant/read',
-  '/user/v1/tenant/create',
   '/user/v1/tenant/search',
-  '/user/v1/tenant/update/:tenantId',
-  '/user/v1/tenant/delete/:identifier',
   '/user/v1/auth/login',
   '/user/v1/auth',
   '/api/question/v2/list',
@@ -1717,30 +1669,14 @@ export const publicAPI = [
   '/user/v1/verify-otp',
   '/questionset/v5/private/read/:identifier',
   '/user/v1/form/read',
-  '/user/v1/form/update/:formId',
   '/action/composite/v3/search',
   '/api/content/v1/read/:identifier',
   '/api/course/v1/hierarchy/:identifier',
   '/prathamservice/v1/cronjob',
   '/prathamservice/v1/cronjob/markautoattendance',
   '/prathamservice/v1/cronjob/markCourseCompleted',
-   '/prathamservice/v1/placement-property/create',
-  '/prathamservice/v1/placement-property/update',
-  '/prathamservice/v1/placement-property/status',
-  '/prathamservice/v1/placement-property/search',
-  '/prathamservice/v1/donor/create',
-  '/prathamservice/v1/donor/update',
-  '/prathamservice/v1/donor/status',
-  '/prathamservice/v1/donor/search',
-  '/prathamservice/v1/donor/:donorId',
-  '/prathamservice/v1/import-user',
-  '/user/v1/fields/options/delete/:identifier',
   '/user/v1/check',
   '/user/v1/suggestUsername',
-  '/role-permission/create',
-  '/prathamservice/v1/webhook/update',
-  '/prathamservice/v1/webhook/erp-status',
-  '/prathamservice/v1/save-user-salesforce',
   '/user/v1/presigned-url',
   '/action/assessment/v3/items/read/:identifier',
   '/action/content/v3/read/:identifier',
